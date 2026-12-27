@@ -1,0 +1,23 @@
+{
+ "step": "第四阶段：完整模型与消融正式训练（用户裁决：先于基线队列执行）",
+ "registered_at": "2026-12-20",
+ "drivers": {
+  "train": {
+   "file": "preprocessing/source/train_multimodal.py",
+   "sha256": "cf15a26e17964ec3f7d4427a8be456185280bca321bb9c3f6ed726912813d637"
+  }
+ },
+ "run_matrix": "6 配置 × {devign, reveal} × 种子{42,43,44} = 36 次运行（multimodal_queue.sh，等 bimodal/all.done 后启动）",
+ "frozen_configs": {
+  "a3": "三模态直接拼接：v_c‖v_g‖v_i(768) → FC256 → 分类（无 SSCA 无门控）",
+  "a4": "分层拼接：SSCA→v_con ‖ v_i(512) → FC256 → 分类（无门控）",
+  "a5": "分层固定等权：v_f = 0.5·LN(v_con) + 0.5·LN(v_i) → 分类",
+  "a6": "全局可学习权重：v_f = α·z_con + β·z_i，[α,β]=softmax(全局可学习参数) → 分类",
+  "a7": "序列—图拼接后与图像样本门控：v_c‖v_g→FC256→v_tg；v_tg 与 v_i 过样本门控 → 分类",
+  "full": "SSCA + SAGF + 分类（HAFVul 原模型，协议 step579 冻结配置）"
+ },
+ "training": "与前三阶段一致（AdamW 5e-4/wd 0.01/batch 16/100 epochs/patience 20 验证AP/grad clip 1.0/加权BCE；AP选点、阈值 F1→Acc→高；3 种子）",
+ "output": "experiments/multimodal/<ds>/<config>_seed<seed>/（同前布局）",
+ "analysis_targets": "Full对A2=图像分支增量；Full对A4=门控 vs 拼接；Full对A5=样本级 vs 固定；Full对A6=样本差异；Full对A7=前级交互贡献；A2对A1=细粒度交互（A1/A2 在第三阶段）",
+ "queue_order": "bimodal → multimodal → baselines（baseline_queue.sh 已改为等 multimodal/all.done）"
+}

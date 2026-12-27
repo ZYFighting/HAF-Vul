@@ -1,0 +1,31 @@
+{
+ "step": "基线对比：同环境复现组 + 公开数字组（用户裁决：全量如实报告，不选择性只报弱于本模型的基线）",
+ "registered_at": "2026-12-20",
+ "drivers": {
+  "train": {
+   "file": "preprocessing/source/train_baselines.py",
+   "sha256": "95175f32046525e16a656c3aa21f520afeb873c6d910b8cbb6705691f287da74"
+  }
+ },
+ "unified_env_group": {
+  "principle": "同一冻结清单、同一训练/选点/阈值协议、统一输入缓存（GCB 序列隐藏、[768代码‖19类型] 节点特征、CPG 边）；结构按作者公开实现，偏差逐条记录",
+  "devign": "GGNN(边类型GRU,128,4步) + 作者管线同构 Conv1d 读出（conv(128,128,3)→conv(128,128,1)→掩码mean‖max→conv(256,128,3)→conv(128,128,1)→MLP）；偏差：节点初始化用统一 GCB 代码嵌入（原版 Word2Vec）；修订 2026-12-23：极小图（n_max<3）补零守卫（ReVeal 存在 1-2 节点批次导致 kernel 3 无法作用而中断），大图行为与原版一致",
+  "reveal": "同 GGNN + 掩码 mean‖max 池化 → MLP(256→128→1)；偏差：原版 SMOTE 采样训练未启用（统一训练协议）",
+  "vul_lmgnns": "双分支（序列 GCB 投影池化 MLP + GGNN 图分支 MLP）+ 可学习 λ 后融合 logit=σ(s)g+(1-σ(s))t；偏差：在线知识蒸馏以联合训练近似",
+  "run_matrix": "3 基线 × 2 数据集 × 3 种子 = 18 次运行"
+ },
+ "published_group": {
+  "models": [
+   "LineVul",
+   "SCALE",
+   "CSGVD",
+   "VulGAI",
+   "VulMPFF",
+   "FHE-MVD"
+  ],
+  "principle": "引用各论文公开数字，表格脚注明确官方划分/口径，不与统一环境列混排；SCALE 因需 ChatGPT 注释生成（API 成本与网络受限）归入本组",
+  "status": "数字收集进行中，须逐篇核对原文与实验设置后由用户复核再入文"
+ },
+ "output": "experiments/baselines/<ds>/<baseline>_seed<seed>/（同前布局）",
+ "next_after": "第四阶段完整模型（Full/A3-A7 消融）"
+}

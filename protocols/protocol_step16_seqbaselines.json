@@ -1,0 +1,38 @@
+{
+ "step": "第一梯队序列基线同环境复现（用户指示 2026-12-23）",
+ "drivers": {
+  "train": {
+   "file": "preprocessing/source/seq_finetune.py",
+   "sha256": "f46a6c43cb9fd37b771148fafd5da4ecc5535d552dc808629203b1bafbf72680"
+  }
+ },
+ "models": {
+  "linevul": {
+   "weights": "microsoft/codebert-base（hf-mirror）",
+   "pooling": "[CLS]（LineVul 原实现口径）",
+   "note": "LineVul 官方模型即 CodeBERT 全量微调，本组以其基座+统一协议复现"
+  },
+  "unixcoder": {
+   "weights": "microsoft/unixcoder-base",
+   "pooling": "[CLS]"
+  },
+  "codet5p": {
+   "weights": "Salesforce/codet5p-220m",
+   "pooling": "编码器 mean"
+  }
+ },
+ "vulberta_status": "预训练基座暂不可得（HF 仅已微调变体、GitHub 超时）——暂引用组（原文 ReVeal F1 45.27），后续重试",
+ "frozen_choices": {
+  "input": "冻结清单原始源码，各自 tokenizer，max 512",
+  "head": "统一 Linear(hidden,128) GELU Dropout → Linear(128,1)",
+  "protocol": "与全项目一致（AdamW 5e-4/wd 0.01/batch 16/100 epochs/patience 20 验证AP/grad clip 1.0/加权BCE；AP选点、阈值 F1→Acc→高；3 种子）",
+  "efficiency": "bf16 autocast（全量微调可行性；选点协议不变，训练时间如实记录）"
+ },
+ "run_matrix": "3 模型 × {devign, reveal} × 3 种子 = 18 次（seq_queue.sh，等 baselines/all.done）",
+ "output": "experiments/seqbaselines/<ds>/<model>_seed<seed>/（同前布局）",
+ "smoke": "已过（2026-12-23）：linevul/devign/seed42 --limit 64 --epochs 1",
+ "deviations": [
+  "2026-12-24 加权BCE鞍点修复：w_p=n_neg/n_pos 时 p=0.5 处梯度期望恰为零，预训练编码器+随机小头的初始 logit 落在鞍点导致训练完全停滞（CodeBERT devign 首次实跑：loss 锁定 0.751、val_ap=先验 0.4348、测试全阳性 MCC=0）。修复=分类头偏置初始化为 log(n_pos/n_neg)（Focal Loss 同款）；冒烟验证（limit 300/5 轮）val_ap 0.4867>先验、test_ap 0.5433；s42/s43 退化结果作废重跑，linevul/unixcoder/codet5p 同受该修复覆盖。",
+  "2026-12-24 学习率修复（真根因）：初始 5e-4 对 125M 预训练编码器全量微调过高，第一轮即灾难性遗忘——训练 loss 0.73 仅略低于常数下界、验证 AP 恒等于正类先验（0.4348）、零判别信号（三种子/多 scale 复现）。排查中曾怀疑 HF 缓存损坏（codebert 与 graphcodebert [CLS] 余弦 0.47 系不同模型的正常差异，排除）。修复=seq_finetune.py 增加 --lr 参数、默认 2e-5（LineVul 同款微调口径）；冒烟（3000样本/10轮）val_ap 0.57→0.64 持续上升验证通过。与主模型 5e-4 协议不同，系复现原始论文口径。"
+ ]
+}

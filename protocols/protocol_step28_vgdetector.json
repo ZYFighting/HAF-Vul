@@ -1,0 +1,32 @@
+{
+  "step": "step28_vgdetector",
+  "date": "2026-12-26",
+  "goal": "复现 VGDetector（Static Detection of Control-Flow-Related Vulnerabilities Using Graph Embedding, TDSC 2022），结果填入论文表3/表4",
+  "source": "tdsc2022-artifact/artifact（How About Bug-Triggering Paths? TDSC2022 工具包）models/vgdetector/ 社区复现，逐行移植",
+  "faithful": [
+    "GCNPoolBlockLayer：GCNConv(128)->ReLU->TopKPooling(0.8)->[gmp;gap] 读出，3层残差累加",
+    "分类器 Linear 256->128->64->2，ReLU，dropout 0.5，log_softmax",
+    "损失 nll_loss（无类别权重）；Adam lr=0.002 weight_decay=0；LambdaLR 0.95^epoch",
+    "Doc2Vec DBOW：vector 128, window 8, min_count 5, alpha 0.025, epochs 50",
+    "clean_gadget 符号化（FUN/VAR）与 tokenize 逐行照抄",
+    "CFG 构建：行号级 ICFG + dfs 基本块合并（cfg.py dfs_merge_cfg 照抄）"
+  ],
+  "deviations": [
+    "旧版 Joern csv 导出 -> 用 Joern 4 CPG JSON（CFG 边 + 节点 LINE_NUMBER/CODE）重建行级 CFG",
+    "Doc2Vec 只在 train+val 节点训练，test 节点用 infer_vector 推断（原文对全量训练 Doc2Vec，测试集泄漏进嵌入；按本项目泄漏纪律修正）",
+    "Doc2Vec workers=1（原文 8；为保证种子可复现）",
+    "基本块内行号排序（原文 set 迭代序不定）",
+    "无 sensiAPI.txt（原文依赖作者本机路径，复现仓库缺失该文件，按空集合处理）",
+    "指标协议与其余基线一致：验证 AP 选最佳轮 + pick_threshold（验证F1最高->AP->阈值）+ compute_metrics"
+  ],
+  "runs": {
+    "datasets": ["devign", "libav", "chrome", "github"],
+    "seeds": [42, 43, 44],
+    "epochs": 50,
+    "patience": 10,
+    "batch_size": 64,
+    "splits": "沿用本管线时间划分（manifests/cleaned）"
+  },
+  "output": "/root/autodl-tmp/HAF-Vul/experiments/vgdetector/{ds}/seed{s}/test_metrics.json",
+  "queue": "vgdetector_queue.sh（跳过已完成 run，与 rq23 并行）"
+}

@@ -1,0 +1,34 @@
+{
+ "step": "SCN 选择性代码规范化（用户指示 2026-12-23，优先级 P0，与 W2V 并列）",
+ "pipeline": "质量统计 → 基础清洗（词法状态机剥注释、换行/空白规范）→ 标识符规范化（CPG 符号驱动）→ 字符串掩码（STR+格式符）→ 规范化源码+映射文件 → 规范化语料特征（GCB/W2V）→ P2/P3 训练",
+ "normalization_rules": {
+  "comments": "状态机剥单行/块注释（尊重字符串/字符字面量与转义）",
+  "identifiers": "ARGUMENT/METHOD_PARAMETER_IN/OUT→PARAM_i；LOCAL→VAR_i；METHOD→FUNC；CALL 目标：冻结保留清单（标准库/OS API）外→FUN_i（首次出现序）；关键字/类型/运算符/数字常量保留；结构体成员与宏第一版保留（用户细化规则 2026-12-23）",
+  "strings": "字面量内容→STR，保留 % 格式说明符",
+  "mapping": "每样本保存 identifier_mapping JSON（三模态一致性扩展用）；Graph/Image 分支 v1 复用原始缓存",
+  "token_boundary": "替换仅在词法边界执行，字符串内同名文本不替换",
+  "lib_keep": "冻结保留清单约 190 个标准库/POSIX/OS API 名（normalize_code.py LIB_KEEP）"
+ },
+ "experiments": {
+  "p0": "Full-V1（原始+GCB）已完成",
+  "p2": "规范化+GCB（train_multimodal full --token_version gcb_scn）",
+  "p3": "规范化+W2V（train_w2v w1 --scn）",
+  "p4": "原始+W2V（当前 w2v 队列 w1/w2）",
+  "p1_cleaning_only": "暂缓（清洗包含在 P2/P3 管线内，单列清洗臂后续按需）",
+  "two_factor": "原始/规范化 × GCB/W2V 四组对照：P0/P2/P4/P3"
+ },
+ "run_matrix": "P2 × 3 数据集 × 3 种子 = 9；P3 × 3 × 3 = 9（SCN 队列，w2v 队列之后）",
+ "quality_stats": "features/scn/quality_report.json：词表规模/OOV 覆盖率/平均 token 数/510 截断比例/标识符替换比例/规范化后划分内重复比例（不删样本，划分不变）",
+ "paper_motivation": "用户提供中英文动机段落已存档（命名差异→词表稀疏→多模态噪声传播→SCN 动机）",
+ "priority_note": "w2v 队列 → SCN 队列 → R 队列（已调整）；GGNN/CNN/SSCA/SAGF/分类器不动",
+ "drivers": {
+  "normalize": {
+   "file": "preprocessing/source/normalize_code.py",
+   "sha256": "f2717663f813711ba5f741a911a15f7b794163faa8eb840914d05a090c59934e"
+  },
+  "quality": {
+   "file": "preprocessing/source/quality_report.py",
+   "sha256": "cb35442006414efe639ce9629f36f7e204d1ad17cc84421b980024a0049c144b"
+  }
+ }
+}

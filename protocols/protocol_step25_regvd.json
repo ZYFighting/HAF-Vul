@@ -1,0 +1,11 @@
+{
+  "step": 25,
+  "title": "ReGVD 同环境复现",
+  "registered_at": "2026-12-25",
+  "status": "frozen",
+  "driver": "用户裁决：ReGVD（官方代码在、架构为词元路径图）纳入统一环境复现；CSGVD 无官方代码归公开数字组。",
+  "architecture": "按 ReGVD 论文（ICSE 2022 Companion）：源码词元序列构成路径图（相邻词元连边）；GraphCodeBERT 编码词元节点特征；GCN 层（自环+邻居线性变换+ReLU）+ 残差连接；sum 与 max 双路图级池化拼接后分类。",
+  "protocol": "与序列基线一致：lr 2e-5 全量微调 / wd 0.01 / batch 16 / 加权BCE（w_p=n_neg/n_pos）/ 验证AP选点 / patience 20 / grad clip 1.0 / 种子 42,43,44；分类头偏置初始化 log(n_pos/n_neg)（加权BCE鞍点修复，同 protocol_step16）。",
+  "scope": "datasets devign/libav/chrome/github × 3 seeds = 12 runs",
+  "output": "experiments/seqbaselines/<ds>/regvd_seed<42|43|44>/test_metrics.json"
+}

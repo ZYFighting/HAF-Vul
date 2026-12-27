@@ -1,0 +1,32 @@
+{
+  "step": "Step 4 CPG 图结构特征提取（节点初始化 + 选中子图缓存）",
+  "registered_at": "2026-12-19",
+  "drivers": {
+    "meta_builder": {"file": "preprocessing/source/step4_make_meta.py", "sha256": "4236dcdbb1619a0c5a12daac176622dcbe1f0764a0b46dad71697dacac044dc2"},
+    "node_builder": {"file": "preprocessing/source/step4_nodes.py", "sha256": "2821530ae27381292bd1ecf6db5dd76fb3aa45ee027e5473c8292a3df4b3a316"}
+  },
+  "frozen_decisions": {
+    "vocab_source": "devign+reveal 全量已构图样本（cpg.json.gz）扫描；两数据集共享同一词表",
+    "node_vocab": "全部出现的顶点 label 按频率降序（+UNKNOWN 兜底）；one-hot 维度=词表大小（计划 8.1 的 16 维以实际词表为前提）",
+    "edge_vocab": "全部出现的边 label 按频率降序（+? 兜底）",
+    "node_selection": "前论文 select_nodes 逐字复用：METHOD 入口 BFS、NODE_PRIORITY 分桶（Affan47/SemVul 官方表同源）、预算 500、全图≤500 全保留",
+    "node_code": "节点 CODE 经冻结 GraphCodeBERT（max_len 32、mean pool 非 pad、fp32 推理存 fp16）；缺失/空白→零向量并计数",
+    "graph_edges": "选中节点间的全部边保留（含自环、双向），edge_type 按边词表编码",
+    "dangling_edges": "端点不在样本顶点集内的边（flatgraph 全局 id 引用了缺失图/外部存根）丢弃并逐样本计数",
+    "status_source": ".pt 的 status 取 cpg.json.gz 同目录 pdg.json 的 cpg_status（ok/parse_collapsed）",
+    "storage": "features/graph/<ds>/<split>/<sample_id>.pt {x_code fp16[n,768], x_type uint8[n,T], edge_index, edge_type, kept_node_ids, y, original_nodes, status} + index.jsonl",
+    "order": "按 cleaned manifest 顺序；断点续跑（.pt 存在即跳过）",
+    "parse_collapsed": "照常处理（小图全保留），status 字段标记，下游统一过滤",
+    "smoke_gate": "已过（2026-12-19）：devign train 4 样本——塌缩样本全保留、大图 8032→500 预算选择、one-hot/重标号/finiteness 断言全过"
+  },
+  "vocab_scan_result": {
+    "n_graphs": 49358,
+    "avg_nodes": 344.7,
+    "code_coverage": "100% (0 missing)",
+    "node_vocab_19": ["CALL", "IDENTIFIER", "LITERAL", "FIELD_IDENTIFIER", "LOCAL", "BLOCK", "CONTROL_STRUCTURE", "METHOD_PARAMETER_OUT", "METHOD_PARAMETER_IN", "RETURN", "METHOD", "METHOD_RETURN", "JUMP_TARGET", "MODIFIER", "TYPE_REF", "METHOD_REF", "UNKNOWN", "MEMBER", "TYPE_DECL"],
+    "edge_vocab_13": ["REACHING_DEF", "AST", "CONTAINS", "CFG", "POST_DOMINATE", "DOMINATE", "CDG", "ARGUMENT", "REF", "CONDITION", "PARAMETER_LINK", "RECEIVER", "CALL"],
+    "node_feature_dim": "768 + 19 = 787"
+  },
+  "output": "features/graph/{devign,reveal}/{train,valid,test}/",
+  "downstream": "GGNN 训练时读取（Step 9），节点语义冻结不随训练更新"
+}

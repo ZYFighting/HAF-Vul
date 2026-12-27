@@ -1,0 +1,22 @@
+{
+  "step": "Step 2 CPG/PDG 构图",
+  "registered_at": "2026-12-19",
+  "tool": {"name": "Joern", "version": "4.0.399", "path": "/root/autodl-tmp/HAF-Vul/tools/joern4399/joern-cli"},
+  "driver": {"file": "preprocessing/source/build_graphs.py", "sha256": "51de14ca9cdd23a40bc4580674221ba8643b4d216a99f75120e2158668ed77af"},
+  "input": "manifests/cleaned/{devign,reveal,svuld,diversevul}.jsonl",
+  "output": {
+    "per_sample": ["preprocessing/cpg/<ds>/<sample_id>.cpg.json.gz", "preprocessing/cpg/<ds>/<sample_id>.pdg.json"],
+    "markers": ["preprocessing/cpg/<ds>/failures.jsonl", "preprocessing/cpg/<ds>/COMPLETE.json"]
+  },
+  "frozen_decisions": {
+    "batching": "256 函数/批，每批 joern-parse 目录 + joern-export --repr cpg --format graphson（4.x 默认 Cpg14 repr 不被 graphson 支持）；临时目录批后清理",
+    "export_layout": "{source}.c/<graph>.json/export.json；样本按源文件目录归组，目录内全部图（_global_+各函数）取并集；<includes>/<empty> 共享伪图跳过",
+    "raw_export": "cpg.json.gz 保存原始完整 graphson，构图阶段不做任何节点裁剪；500 节点/500 行预算在特征阶段应用",
+    "parse_collapsed": "原图顶点数 <10 标记 cpg_status=parse_collapsed（如宏未解析的函数体塌缩），保留不删、如实计数，下游再定处理",
+    "pdg_projection": "PDG = CDG + REACHING_DEF 边；语句级按源码行聚合；v2 规则：缺失 LINE_NUMBER 节点不猜行、同行依赖边计数后排除、目标为 METHOD_RETURN 的边排除、实际 RETURN 语句节点保留",
+    "failure_policy": "解析/导出/定位失败写入 failures.jsonl（含原因），不静默跳过；全量运行零失败才写 COMPLETE.json（--limit-batches 冒烟不写）",
+    "resume": "已存在 <sample_id>.cpg.json.gz 的样本跳过（断点续跑）",
+    "smoke_gate": "devign train 4 样本冒烟已过（4/4 成功，结构人工核验）；放全量前先测 1 整批（256）量时间与内存"
+  },
+  "scope": "devign/reveal 全划分先行；svuld/diversevul 随后或按采样决策执行"
+}

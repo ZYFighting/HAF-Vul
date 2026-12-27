@@ -1,0 +1,63 @@
+{
+ "step": "主模型裁决与基线对比（用户确认 2026-12-23）",
+ "decision": {
+  "adopted_main": "full（原模型：SSCA + SAGF）",
+  "decision_date": "2026-12-23",
+  "basis": "Full 对 g4（GI-HAF）配对比较：Devign AP 三种子全胜（+0.0084）；ReVeal AP 均值 +0.0133（1 负 2 正）、MCC 三种子全胜；g4 未在两个数据集取得一致改善 → 按裁决规则「新模型整体低于原模型→保留原模型，将新设计作为融合顺序对照」",
+  "gihaf_kept": "GI-HAF 全部结果保留，作为融合顺序对照（RQ1 融合顺序的证据）",
+  "no_posthoc": "主模型选择过程已记录；后续不依据 Libav 测试结果调整模型结构"
+ },
+ "user_instructions": [
+  "adopted_main.txt=full 已写入",
+  "保留 GI-HAF 全部实验结果作为融合顺序对照",
+  "基线队列继续运行不中断",
+  "基线完成后自动生成 Full 与所有基线的对比表",
+  "保留 A1、A2 及全部消融配置，禁止选择性省略结果",
+  "Libav 队列采用 Full，保持已确定实验协议",
+  "统一 Full−g4 差值方向（正=Full 优）",
+  "AP、F1、MCC 分别报告，不预设主模型全面占优",
+  "记录主模型选择过程，后续不依 Libav 调整结构"
+ ],
+ "full_minus_g4_per_seed": {
+  "devign": {
+   "ap": [
+    0.0181,
+    0.0052,
+    0.002
+   ],
+   "f1": [
+    0.0003,
+    -0.0018,
+    -0.0024
+   ],
+   "mcc": [
+    0.0021,
+    -0.0093,
+    -0.0125
+   ]
+  },
+  "reveal": {
+   "ap": [
+    -0.0147,
+    0.02,
+    0.0347
+   ],
+   "f1": [
+    -0.0201,
+    -0.0102,
+    0.051
+   ],
+   "mcc": [
+    0.0359,
+    0.0033,
+    0.0122
+   ]
+  }
+ },
+ "note_devign_mcc": "核对结论：Devign MCC 在 Full−g4 方向为 −0.0066（s43/s44 为负）——g4 在 Devign MCC 上微幅占优；此前汇报方向有误已更正。AP 为主指标，Full 占优",
+ "comparison_script": {
+  "file": "preprocessing/source/compare_models.py",
+  "sha256": "e1bdd26171f32f806fea1996497c2c28725e104c2ad530141496f85aa32f3038"
+ },
+ "output": "experiments/comparison.json（基线队列完成后自动生成）"
+}

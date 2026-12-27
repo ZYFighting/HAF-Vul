@@ -1,0 +1,51 @@
+{
+ "step": "Step 5/7/8/9 模型组件实现 + 第一阶段小规模流程调试",
+ "registered_at": "2026-12-20",
+ "drivers": {
+  "model": {
+   "file": "preprocessing/source/hafvul_model.py",
+   "sha256": "40a03e2ba367e3ddbf350dc220269a92bb737e445b965be4fb04fc30439f4e43"
+  },
+  "data": {
+   "file": "preprocessing/source/data_hafvul.py",
+   "sha256": "01b80e057deef11296413da8252ed5221ae62cc7cfd9d2268600f93942e144b8"
+  },
+  "pilot": {
+   "file": "preprocessing/source/pilot.py",
+   "sha256": "cb9c32af6a60b2314123a21e052ebde5f40f4c11a912342bf3e5ec18d8a9817e"
+  }
+ },
+ "frozen_config": {
+  "d": 128,
+  "heads": 4,
+  "dk": 32,
+  "ggnn_steps": 4,
+  "n_edge": 14,
+  "dropout": 0.2,
+  "fusion_dim": 256,
+  "batch": 16,
+  "optimizer": "AdamW lr=5e-4 wd=0.01",
+  "grad_clip": 1.0,
+  "max_epochs": 100,
+  "patience": 20,
+  "seeds": [
+   42,
+   43,
+   44
+  ],
+  "seq_input": "缓存冻结 GCB 隐藏 [L,768]（510 预算）",
+  "node_input": "[768 代码 ‖ 19 类型]=787",
+  "image_input": "[3,150,128] fp16 → fp32",
+  "checkpoint_selection": "验证 AP 最高；阈值在所选检查点验证分数上确定；AP 并列取较早轮"
+ },
+ "frozen_choices": {
+  "pooling": "有效位置 mean‖max 拼接；有效位置=注意力掩码（含特殊词元，排除策略另记）；无有效位置→0 向量",
+  "image_row_mask": "rows < kept_rows（index.jsonl 的 kept_rows 字段）",
+  "cnn": "VDMFF 结构 Conv2d(3,100,(3,128))→Conv2d(100,100,(3,1))→squeeze→Conv1d(100,300,3)×2→有效行 mean→Linear(300,256)+LN",
+  "ggnn": "边类型 GGNN（GRU 更新，逐类型消息聚合，14 边类型）",
+  "classifier": "256→128 GELU→1",
+  "empty_graph_policy": "试点阶段断言非空；正式协议另行冻结"
+ },
+ "pilot_scope": "计划第一阶段十项清单，devign/reveal train 各 50 样本；仅流程验证，不作为论文证据",
+ "formal_training": "Step 9 正式训练须用户指示后启动"
+}

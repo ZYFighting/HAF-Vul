@@ -1,0 +1,12 @@
+{
+  "step": "补充基线复现：LineVul、CodeT5+、CodeBERT、VulCNN、VulGAI（用户指示 2026-12-24）",
+  "models": {
+    "codebert": "microsoft/codebert-base 全量微调（seq_finetune 新配置）；注：LineVul 官方模型即 CodeBERT 微调，统一协议下二者同构——本组以 CodeBERT 单模型代表两者（论文脚注说明）",
+    "codet5p": "Salesforce/codet5p-220m 编码器 mean 池化微调（既有配置）",
+    "vulcnn": "官方 TextCNN 逐字结构（Conv2d(3,32,(k,128)) k=1..10→max-pool→concat320→FC，dropout 0.1）；图像=行级 PDG 度/接近/Katz 中心性×Sent2Vec 语句嵌入 [3,100,128]（官方 sent2vec 同源；官方 max_len=100/hidden=128）；偏差：原论文多类型分类→统一环境二分类协议",
+    "vulgai": "待实现（需论文架构细节核对：GAT+图像+融合；无公开官方代码）"
+  },
+  "run_matrix": "codebert × {devign,libav,chrome} × 3 + codet5p × 3×3 + vulcnn × 3×3 = 27 次（new_baselines_queue.sh，等 final.done）",
+  "protocol": "与全项目一致（冻结清单/训练/AP选点/阈值/3种子）；序列微调 bf16 效率口径",
+  "note": "VulGAI 复现下一轮推进（需先核对论文方法细节，暂不阻塞本队列）"
+}

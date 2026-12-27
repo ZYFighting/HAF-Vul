@@ -1,0 +1,24 @@
+{
+  "step": "第二阶段：单模态基线正式训练（B1 Text / B2 Graph / B3 Image）",
+  "registered_at": "2026-12-20",
+  "drivers": {
+    "train": {"file": "preprocessing/source/train_unimodal.py", "sha256": "75d4feb452db66c9f434ed357c3607f7da415565e074014c3b5c0d875b6b0394"},
+    "data": {"file": "preprocessing/source/data_hafvul.py", "sha256": "e11f6aed0c0d895e2d99924169eed8a5c301ae1ecb6a3eb63259307149e0c9f4"}
+  },
+  "run_matrix": "3 模态 × {devign, reveal} × 种子{42,43,44} = 18 次运行，顺序执行（unimodal_queue.sh）",
+  "frozen_rules": {
+    "models": {
+      "text": "SeqEncoder(768→128+LN) → 掩码 mean‖max 池化 → Classifier(256→128→1)",
+      "graph": "GraphEncoder(787→128+GGNN×4 边类型 GRU) → 掩码 mean‖max 池化 → Classifier",
+      "image": "CNNImage([3,150,128]→有效行 mean→256+LN) → Classifier"
+    },
+    "training": "AdamW lr=5e-4 wd=0.01；batch 16；dropout 0.2；100 epochs；patience 20（验证 AP）；grad clip 1.0；加权 BCE w_p=训练集 N_neg/N_pos；DataLoader 洗牌 generator=seed",
+    "checkpoint": "验证 AP 最高（> 才更新，并列保留较早轮）；每轮 history.csv 全量记录",
+    "threshold": "所选检查点验证分数上扫描 1001 档：F1 最高→Acc 高→阈值高",
+    "test": "冻结检查点+阈值评测；指标 AP/F1/Acc/Prec/Rec/MCC/FPR/FP/FN",
+    "labels": "直接取自 cleaned manifest（与图缓存 y 一致性由 Step4 断言保证）"
+  },
+  "output": "experiments/unimodal/<ds>/<modality>_seed<seed>/ {history.csv, best.pt, val_metrics.json, test_metrics.json, test_preds.npz}",
+  "smoke": "已过（2026-12-20）：text/devign/seed42 --limit 64 --epochs 2，选点+阈值+测试链路完整",
+  "next_after": "第三阶段双模态验证（Text+Graph 拼接/交叉注意力、Text+Image、Graph+Image）待指示"
+}

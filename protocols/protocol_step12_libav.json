@@ -1,0 +1,9 @@
+{
+  "step": "追加 Libav 数据集（用户指示 2026-12-22）",
+  "source": "VDMFF 官方仓库发布数据 tools/VDMFF_ref/data_ref/libav.zip（github.com/1112z-c/VDMFF）",
+  "scale": "4,168 函数；标签 0: 2,200 / 1: 1,968（正类 47.2%，与 Devign/ReVeal 分布差异大，比较表需口径标注）",
+  "split": "官方为随机 80/20 且无验证集；本协议冻结：按标签分层 80/10/10，numpy RandomState(42)（与统一训练协议要求验证集一致）",
+  "pipeline": "全流水线复用：build_manifest（新增 libav 读取器）→ resolve_conflicts（纳入 libav）→ build_graphs → step3_extract → step4_nodes（词表仍用 devign+reveal 冻结 meta，未见标签回落 UNKNOWN/?）→ step6_emb → step6_images",
+  "queues": "gi_queue.sh 与 baseline_queue.sh 数据集循环加入 libav",
+  "note": "与 VDMFF 论文 Libav 数字（F1 90.1%）不可同口径对比：其划分为 80/20、流水线含自训 Word2Vec 图像嵌入等；本文表内为统一协议数字，脚注注明"
+}

@@ -1,0 +1,41 @@
+{
+ "step": 23,
+ "title": "数据预处理重建：对齐 VDMFF 注释剥离口径",
+ "registered_at": "2026-12-24",
+ "status": "spec-frozen-2026-12-24",
+ "driver": "用户裁决：参考 text+image.pdf（W. Cai et al., IST 182 (2025) 107703）对代码进行预处理（VDMFF 3.3.1 亦删除注释）；当前训练结束后先将 Full-V1/Devign/ReVeal/Vul-LMGNNs 在四数据集（Devign/Libav/Chrome/GitHub）的结果写入论文，随后清掉当前序列/图/图像特征，对原数据重新预处理，再重新生成三模态特征。",
+ "preprocessing_spec": {
+  "reference": "text+image.pdf 3.1 Code preprocessing（W. Cai et al., IST 182 (2025) 107703）",
+  "comment_removal": "词法状态机剥单行/块注释（尊重字符串/字符字面量与转义）",
+  "identifier_standardization": "词法提取变量名/函数名；保留字集合=C/C++ 关键字+第三方库函数/变量/平台修饰符（fork/errno/WINAPI/CALLBACK 等）；其余改写为 VAR_i（变量）与 FUN_i（函数，按后随'('判定），样本内同名同映射",
+  "string_masking": "不做（该论文无此步骤）",
+  "whitespace": "统一换行、去行尾空白、去 C0 控制字符",
+  "scn_tension_note": "SCN 消融（剥注释+CPG改名+字符串掩码）对冻结 GCB 有害（Full AP 0.7229→0.6936）；本口径与 SCN 差异=无字符串掩码、改名仅词法层且保留字白名单与 text+image.pdf 对齐；重训后如实对比，若仍有害如实入文"
+ },
+ "scope": {
+  "datasets": [
+   "devign",
+   "libav",
+   "chrome",
+   "github"
+  ],
+  "input": "manifests/cleaned/<ds>.jsonl 原始 source_code",
+  "output": "manifests/preprocessed/<ds>.jsonl（source_code 替换，新增 n_comments_removed/n_comment_lines/n_identifiers_renamed）"
+ },
+ "downstream_rebuild": {
+  "sequence": "GCB 分词器直接消费 manifests/preprocessed 的 source_code",
+  "graph": "以预处理代码重新写 .c 文件 → Joern 4.0.399 重解析 → 新 cpg_v2 目录 → step4_make_meta 重扫词表（COMMENT 类型预计消失）→ step3/step4 重建节点特征",
+  "image": "新 PDG 投影（CDG+REACHING_DEF）→ Sent2Vec 在预处理代码语料上重训 → 重建三通道图像",
+  "baselines": "统一环境三基线（Devign/ReVeal/Vul-LMGNNs）与第一梯队序列复现（CodeBERT/CodeT5+/VulCNN）均在重建特征上重跑",
+  "mapping": "每样本 identifier_mapping 写 features/preprocessed/<ds>/<split>/<sid>.json，供审计与三模态一致性核对"
+ },
+ "archive_policy": {
+  "features_v1": "移动归档（features_v1_archive_20261224/），不直接删除",
+  "experiments": "保留全部 test_metrics.json 作为论文已写数字的凭证",
+  "old_cpg": "preprocessing/cpg 归档，新解析输出 preprocessing/cpg_v2"
+ },
+ "pending_user_confirmations": [
+  "清掉当前特征前是否先跑完 new_baselines_queue（CodeBERT/CodeT5+/VulCNN，36 组）——默认建议取消，特征重建后重跑",
+  "重建后主模型与基线的重训队列规模与顺序"
+ ]
+}

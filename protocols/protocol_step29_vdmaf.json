@@ -1,0 +1,38 @@
+{
+ "step": "step29_vdmaf",
+ "date": "2026-12-26",
+ "goal": "复现 VDMAF（VDMAF: cross-language source code vulnerability detection using multi-head attention fusion, IST 2025, DOI 10.1016/j.infsof.2025.107739），结果填入论文表3/表4",
+ "source": "yangli12138/VDMAF 官方仓库（MIT）Devign 实现（Keras/TF2.6）逐行移植到 PyTorch",
+ "faithful": [
+  "getTokens 词元化照抄（替换规则+splitchars 切分）",
+  "双 Word2Vec（代码词元/节点词元，300维，min_count=5，window=5，epochs=100）",
+  "融合：仅公共词元；10头 MHA（d=300，Q=词向量，K=V=节点向量）随机初始化权重一次性应用",
+  "分类器 BiLSTM(100,seq)→Dropout(0.4)→LSTM(100)×3→Dropout(0.4)→Dense(1,sigmoid)",
+  "dynamic_weighted_binary_crossentropy（原文公式恒等于普通 BCE，照实现移植）",
+  "Adam、epochs 50、batch 1024、maxlen 200（Keras pad_sequences 默认前截断+前填充）"
+ ],
+ "degeneracy_record": "原文 MHA 调用中 Q/K/V 每词元单独成批（序列长度恒为1），softmax 恒等于1，融合向量 = Dense(300) 对节点向量的随机线性变换；词向量数值不进入融合，仅决定公共词元集合。照原样忠实移植（Linear(300,300) xavier 初始化固定）。",
+ "deviations": [
+  "节点词元来自本项目 Joern4 CPG 顶点 CODE（原文旧版 joern PDG 节点）",
+  "Word2Vec 语料仅训练集（原文 CodeXGLUE 预训练词向量 + 全量语料）",
+  "数据划分用本项目时间划分（原文随机 70/15/15）",
+  "评估协议与其余基线一致：验证 AP 选最佳轮 + pick_threshold + compute_metrics（原文固定 0.5 阈值）",
+  "早停 patience 10（原文无早停，固定 50 轮）",
+  "Word2Vec 每数据集训练一次（种子42固定并缓存），种子差异作用于融合初始化与分类器（原文预训练词向量固定）"
+ ],
+ "runs": {
+  "datasets": [
+   "devign",
+   "libav",
+   "chrome",
+   "github"
+  ],
+  "seeds": [
+   42,
+   43,
+   44
+  ],
+  "output": "/root/autodl-tmp/HAF-Vul/experiments/vdmaf/{ds}/seed{s}/test_metrics.json"
+ },
+ "queue": "vdmaf_queue.sh（跳过已完成 run）"
+}

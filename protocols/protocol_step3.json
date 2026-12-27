@@ -1,0 +1,19 @@
+{
+  "step": "Step 3 代码序列特征提取",
+  "registered_at": "2026-12-19",
+  "trigger": "构图 COMPLETE（devign+reveal 各 COMPLETE.json）后由服务器端监视器自动启动",
+  "driver": {"file": "preprocessing/source/step3_extract.py", "sha256": "ad08bffa7c4b25133552712030178ea9e588588e2723eeae0dfc7e85f128ce28"},
+  "model": {"name": "microsoft/graphcodebert-base", "source": "hf-mirror.com (HF_ENDPOINT)", "state": "frozen", "inference": "eval + no_grad + fp32，保存 fp16"},
+  "frozen_decisions": {
+    "max_len": 510,
+    "no_pooling": "保留词元级隐藏表示，不做全局池化（供 SSCA 交叉注意力）",
+    "per_sample_fields": ["token_ids", "attention_mask", "hidden [510,768]", "length", "truncated", "token→源码行映射"],
+    "line_mapping": "fast tokenizer offsets_mapping → token 起始字符所在源码行（1-based）；CLS/SEP/PAD 行=0",
+    "truncated_flag": "有效 token 数=510 且末 token 非 </s>",
+    "order": "按 cleaned manifest 顺序（与构图同清单同顺序），split 级单文件 npz",
+    "resume": "split 文件存在即跳过",
+    "scope": "全部 manifest 样本（含 parse_collapsed，最终可比样本集下游统一过滤）"
+  },
+  "output": "features/sequence/{devign,reveal}/{train,valid,test}.npz",
+  "dimension": "B×510×768 fp16"
+}

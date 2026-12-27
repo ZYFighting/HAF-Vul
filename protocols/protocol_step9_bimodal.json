@@ -1,0 +1,18 @@
+{
+  "step": "第三阶段：双模态验证正式训练",
+  "registered_at": "2026-12-20",
+  "drivers": {
+    "train": {"file": "preprocessing/source/train_bimodal.py", "sha256": "86275cfaeaa3aaa963471a3948616b55c8214d1d1231c642b360f43a16b0d626"}
+  },
+  "run_matrix": "4 配置 × {devign, reveal} × 种子{42,43,44} = 24 次运行，顺序执行（bimodal_queue.sh）",
+  "frozen_configs": {
+    "tg_concat": "A1：序列掩码池化 v_c + 图读出 v_g → 拼接512 → FC256+GELU → 分类（无交叉注意力、无图像）",
+    "tg_ssca": "A2：SSCA 交互后 v_c' + v_g → 同上（无图像）",
+    "text_image": "B5：v_c + v_i → 拼接512 → FC256 → 分类",
+    "graph_image": "B6：v_g + v_i → 同上"
+  },
+  "training": "与单模态完全一致：AdamW 5e-4/wd 0.01/batch 16/dropout 0.2/100 epochs/patience 20（验证AP）/grad clip 1.0/加权BCE；AP选点（>才更新）、阈值 F1→Acc→高；3 种子",
+  "output": "experiments/bimodal/<ds>/<config>_seed<seed>/ {history.csv, best.pt, test_metrics.json, test_preds.npz}",
+  "smoke": "已过（2026-12-20）：tg_concat/devign/seed42 --limit 64 --epochs 2 全链路",
+  "analysis_targets": "A2对A1检验细粒度交互（RQ3）；B5/B6与单模态对照检验图像增量（RQ2 前序）；Full 组合比较在第四阶段"
+}

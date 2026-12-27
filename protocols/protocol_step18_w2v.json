@@ -1,0 +1,29 @@
+{
+ "step": "Full-W2V：序列编码器替换实验（用户指示 2026-12-23，优先级 P0，先于 R1-R4）",
+ "hypothesis": "预训练代码模型与显式图结构的信息重叠可能限制多模态增量；用静态词嵌入降低序列分支的预训练结构信息，检验序列表征能力与多模态融合收益的关系",
+ "models": {
+  "w1": "Word2Vec+Linear(200→128)（受控替换，优先）",
+  "w2": "Word2Vec+BiGRU(200→128×2→256→128)（候选改进）"
+ },
+ "unchanged": "Graph/Image 分支、节点编码（GCB）、GGNN、SSCA、SAGF、分类器、数据划分、图像缓存全部复用；仅 Token 分支替换",
+ "word2vec_config": {
+  "per_dataset": "Devign/ReVeal/Libav 各自独立训练（仅各自 TRAIN 划分建语料）",
+  "hyper": "Skip-gram、vector_size=200、window=5、min_count=1、negative=5、epochs=10、workers=1、seed=42（用户冻结配置）",
+  "tokenizer": "VDMFF 行分词器（沿用 Step 6 口径）",
+  "frozen": "词向量冻结不随训练更新；验证/测试仅查询",
+  "budget": "每函数前 510 词元；OOV→零向量"
+ },
+ "run_matrix": "W1 × {devign,reveal,libav} × 3 种子 = 9 次；随后 W2 × 9 次（先 W1）",
+ "analysis_guards": "不得通过削弱单模态基线证明多模态有效；主模型选择综合：绝对性能、相对自身单模态的融合增益、跨数据集一致性、计算成本、多次运行稳定性",
+ "priority_note": "R1-R4 队列已暂停（r1·devign·s42 孤儿轮结果保留）；W2V 完成后自动恢复 R 队列",
+ "drivers": {
+  "build": {
+   "file": "preprocessing/source/build_w2v.py",
+   "sha256": "92e4161796b8b32b6f23f0dbc90f863a2edb2d752ea461e108810746466120a9"
+  },
+  "train": {
+   "file": "preprocessing/source/train_w2v.py",
+   "sha256": "0f59635a90807d60bff8c5739da156570951d68abfb73a7f44c27e0317246a96"
+  }
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "step": "HAF-Vul-R：主模型改进轮（用户指示 2026-12-23，暂停基线，先改主模型）",
+ "design_rationale": {
+  "M2_aux": "Token 独立检测能力强 → 序列辅助监督；TG 有排序优势 → TG 辅助监督",
+  "M5_residual": "图像模态较弱 → 图像残差注入（v_f = z_con + γ·z_i，γ∈[0,1] 样本级）；门控不稳定 → TG 主干直接信息路径恒保留",
+  "keep": "Token 编码器、GGNN、CNN、SSCA、图像生成方式均不变；复用全部现有特征缓存"
+ },
+ "configs": {
+  "r0": "Full-V1（已完成，作为基准）",
+  "r1": "仅残差门控替换第三阶段（γ=sigmoid(MLP([z_con‖z_i]))）",
+  "r2": "仅分阶段辅助监督（Token 头=SSCA 前词元池化 v_t；TG 头=v_con；损失=主BCE+0.3·BCE(tok)+0.3·BCE(tg)）",
+  "r3": "残差门控＋辅助监督",
+  "r4": "多分支全局加权预测（p=w1·p_tok+w2·p_tg+w3·p_full，w=softmax(全局3维)）"
+ },
+ "run_matrix": "R1→R2→R3→R4 × {devign, reveal} × 3 种子 = 24 次（优先级顺序冻结）",
+ "protocol": "数据划分/特征缓存/训练预算/优化器/选点规则/指标与全项目一致；验证集选模型",
+ "libav": "第一轮配置确定后独立验证（不参与架构筛选）",
+ "limitation_note": "已多次查看 Devign/ReVeal 测试结果，论文须交代这一局限；架构筛选只依据验证集",
+ "drivers": {
+  "train": {
+   "file": "preprocessing/source/train_havulr.py",
+   "sha256": "4e4620cd147de4ea34ec5b3bef5d5e9a92045e0e79f2d1fcab959234b6641e8a"
+  }
+ }
+}

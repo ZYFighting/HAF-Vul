@@ -1,0 +1,11 @@
+{
+  "step": "追加 GitHub 数据集 + 最终范围定格（用户裁决 2026-12-24）",
+  "final_scope": "Devign / Libav / Chrome / GitHub 四个数据集；ReVeal 归档（未完成的基线轮次作废不补）",
+  "github": {
+    "source": "VDMFF 官方发布 data_ref/github.zip（github1/{id}_{label}.c）",
+    "scale": "6,553 → 清理后 6,112（跨划分重复 264+、划分内冲突 172）；train 5,080/valid 525/test 507；正类约 49.6%",
+    "split": "分层 80/10/10，RandomState(42)"
+  },
+  "pipeline": "构图（CPU 并行）→ github_queue.sh（等 final.done）：step3/step4/step6/v2 特征 → Full-V1×3 → 三基线×3 → 四数据集对比",
+  "queues": "new_baselines_queue 数据集循环加入 github（vulcnn 图像+codebert/codet5p/vulcnn 训练）"
+}

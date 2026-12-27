@@ -1,0 +1,7 @@
+{
+  "step": "终局：主模型定稿 Full-V1 + 三数据集基线对比（用户裁决 2026-12-24）",
+  "decision": "主模型 = Full-V1（SSCA+SAGF，原始 VDMFF 式图像）；W2V/SCN/R1-R4/Full-V2/GI-HAF 全部冻结为探索性对照与负结果材料",
+  "comparison_scope": "Devign（数据已齐）/ Libav（补 Vul-LMGNNs s43/s44）/ Chrome（全链路+Full-V1×3+三基线×3）",
+  "comparison": "compare_final.py：均值±样本标准差 + Full−基线逐种子差值；AP/F1/MCC 分列；无置信区间表述",
+  "frozen_assets": "冻结清单划分、特征缓存、训练/选点/阈值协议、3 种子均不变"
+}

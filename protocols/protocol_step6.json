@@ -1,0 +1,43 @@
+{
+  "step": "Step 6 PDG 结构诱导图像生成",
+  "registered_at": "2026-12-20",
+  "basis": "VDMFF 官方仓库代码复核（github.com/1112z-c/VDMFF，IST 200(108329)）+ VulDA/网络中心性标准定义 + 用户裁决",
+  "drivers": {
+    "corpus": {"file": "preprocessing/source/step6_corpus.py", "sha256": "27cfd40eccf6dbf241a99fe60a95e344496e96e9141116798c7be18d629a7784"},
+    "embedding": {"file": "preprocessing/source/step6_emb.py", "sha256": "609d78ff2d1a7d8c645c2c0bcf0fd841fea0863fe5469188c68315b321a8b34f"},
+    "image_builder": {"file": "preprocessing/source/step6_images.py", "sha256": "414ff10f3e0447ff0963deb535634ca74cb713554d0a383902969a57c9dfb217"}
+  },
+  "vdmff_review_findings": {
+    "image_shape": "[3, N, 128]（3 通道 × 语句节点 × 嵌入维），N 上限 150（collate 截断/补零，dataset.py 实测）",
+    "cnn": "Conv2d(3,100,(3,128)) → Conv2d(100,100,(3,1)) → squeeze → Conv1d(100,300,3)×2 → Linear(300,d_model)（model.py 实测）",
+    "embedding": "官方自训 128 维词嵌入（train_embedding.py：gensim Word2Vec + 自研代码行分词器）",
+    "not_released": "图像生成代码未随仓库发布；中心性公式引用同源工作 VulDA（ACM 3810280）与 Kermarrec 2011 标准定义",
+    "deviation": "HAF-Vul 语句嵌入改用自训 Sent2Vec 128 维（用户裁决 2026-12-20；官方预训练模型源已死：fbaipublicfiles 403 / Google Drive 墙 / HF 无镜像），训练范式与 VDMFF 自训嵌入一致"
+  },
+  "frozen_decisions": {
+    "statement_nodes": "Step 2 pdg.json 的 pdg_nodes（源码行号升序已去重）；语句文本=该行源码",
+    "row_selection": "行号升序取前 150 行（VDMFF collate 同口径 + 第二篇论文 ascending_line 先例）；不足补零行；超出截断并计数",
+    "tokenizer": "VDMFF tokenize_code_line 逐字复用（3/2/1 字符运算符分片 + 空格切分，保留大小写，过滤空串）",
+    "sent2vec_train": {
+      "corpus": "devign+reveal cleaned 全部样本的非空源码行（经冻结分词器）",
+      "config": "dim=128, wordNgrams=1(unigram), lr=0.05, window=5, minCount=5, neg=10, loss=ns, bucket=2000000, minn=3, maxn=6, epoch=5, thread=64",
+      "binary": "sent2vec C++（VDMFF 仓库随附 sent2vec-master.zip 构建）",
+      "inference": "语句向量=词向量（含子词 n-gram）均值；修订 2026-12-20：gensim load_fasttext_format 与 sent2vec bin 的 ngram 矩阵不兼容（断言失败），改用官方二进制 fasttext print-sentence-vectors 推理（输出每行 128 浮点，与输入 1:1）"
+    },
+    "centralities": {
+      "graph": "完整行级 PDG 的无向投影（先全图计算再取所选行值，避免截断扭曲拓扑）",
+      "degree": "D(v)=deg(v)/(n-1)",
+      "closeness": "C(v)=networkx closeness_centrality（Wasserman-Faust 变体默认）",
+      "second_order": "S(v)=1/SOC(v)，SOC=Kermarrec 2011 二阶中心性（networkx second_order_centrality 封闭式，低值=高中心性→取倒数统一方向）；修订 2026-12-20：孤立节点行归一化除零会污染整个矩阵求解，SOC 仅在度>=1 连通子图上计算，孤立节点 S=0",
+      "normalization": "D/C/S 各自 min-max 归一至 [0,1]；max==min 退化→置 0"
+    },
+    "channels": "I_R[j,:]=D_j·e_j, I_G[j,:]=C_j·e_j, I_B[j,:]=S_j·e_j → 图像 [3,150,128] fp16",
+    "empty_statement": "空白/全过滤语句→零向量行并计数",
+    "storage": "features/image/<ds>/<split>/<sample_id>.npy + index.jsonl（质量字段按计划 10.4：pdg 节点数/边数/有效行数/填充比例/截断比例/三通道统计/状态）",
+    "order": "按 cleaned manifest 顺序；断点续跑",
+    "parse_collapsed": "照常处理（小图全保留，零填充），status 标记",
+    "smoke_gate": "先 4 样本冒烟（含 transcode 大图与塌缩样本）人工核验三通道数值与形状再放全量"
+  },
+  "output": "features/image/{devign,reveal}/{train,valid,test}/",
+  "downstream": "Step 7 CNN 沿用 VDMFF 卷积结构（kernel 宽=嵌入维 128 已匹配）"
+}

@@ -1,0 +1,38 @@
+{
+ "step": "Full-V2：图像生成方式替换实验（Vul2image 替换 VDMFF 图像生成，用户指示 2026-12-23）",
+ "scope": "仅完整三模态模型一轮替换评价；暂不做单模态/双模态/模块消融/GI-HAF 重做",
+ "model": {
+  "name": "HAF-Vul-V2（原模型记 Full-V1）",
+  "unchanged": "GCB 文本编码、CPG、节点初始化、GGNN×4、SSCA、SAGF、MLP 分类器、训练与评价协议",
+  "changed": "图像生成（VDMFF 中心性加权 3×150×128 → Vul2image 三通道语义 3×50×50）；CNN kernel 宽度适配 50（结构同型）"
+ },
+ "vul2image_spec": {
+  "source": "Vul2image 原文（ESWA 312, 131468）3.3/4.3 节与公式 (8)-(12)，已核对",
+  "channels": "R=控制依赖矩阵(CDG)、G=数据依赖矩阵(DDG)、B=文本特征矩阵(Word2Vec)（Eq 12）",
+  "dependency_matrices": "有向邻接，0/255（Eq 10/11）；边来自 Step 2 行级 PDG 投影（CDG/REACHING_DEF）",
+  "text_matrix": "行级语句嵌入取前 50 维，样本内有效值 min-max 像素化到 [0,255]（Eq 8）",
+  "size": "50×50（原文 4.3 节）；行升序前 50，不足补零（行掩码）"
+ },
+ "deviations": [
+  "未采用 C2PVCF 的 PVCF 筛选与中间表示转换（工具未开源）：图像生成对象=函数全部行（与 V1 行口径一致）；替换范围=三通道语义+尺寸+像素化",
+  "B 通道用行级 Sent2Vec 128（V1 同一嵌入，隔离通道组织变量）而非原文 token 级 word2vec 拼接",
+  "CNN kernel 宽由 128 适配为 50（Conv2d(3,100,(3,50))，其余同 V1）"
+ ],
+ "run_matrix": {
+  "full_v2": "devign/reveal/libav × 3 种子 = 9 次",
+  "full_v1_libav_reference": "Libav 的 Full-V1 × 3（若未完成先补，保证参照）"
+ },
+ "evaluation": "口径与全项目一致：AP 主指标 + F1/MCC；均值±样本标准差；逐种子记录",
+ "decision_rules": "V2 同时超 V1 与 A1→考虑采用；仅超 V1→图像替换有收益但三模态优势未建立；部分数据集改善→混合结果分析；低于 V1→保留原图像表示；AP 升 F1 降→分别讨论",
+ "guards": "不提前修改主模型；不覆盖原始 Full 结果；不依 V2 测试结果反复调整配置；归因限于图像生成流程整体",
+ "drivers": {
+  "image_builder": {
+   "file": "preprocessing/source/build_images_v2.py",
+   "sha256": "152a950bae36d1622a9e11415f47fb0754588f04c341b1d19d10a7c74dee3bbd"
+  },
+  "train": {
+   "file": "preprocessing/source/train_fullv2.py",
+   "sha256": "b5b15181f5d7e7eaea25d57e725968771bb969931bb98972e816c27f39e411ee"
+  }
+ }
+}

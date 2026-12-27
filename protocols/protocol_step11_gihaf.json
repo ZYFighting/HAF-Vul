@@ -1,0 +1,77 @@
+{
+ "step": "GI-HAF 候选框架（Graph–Image 优先 + Token 语义后期参与）",
+ "registered_at": "2026-12-21",
+ "status_note": "探索性实验（受已有测试结果启发，明确记录）；模型筛选依据验证集，不依据测试表现反复改结构",
+ "design": {
+  "phase1": "三模态特征提取与原模型一致（SeqEncoder/GraphEncoder/CNNImage 同配置）",
+  "phase2": "SVCA 结构—视觉交叉注意力（用户裁决 2026-12-21）：Q=Graph、K=V=Image（图节点读取图像局部特征）、4头×32、图像行掩码、残差+LN 留在图流；v_GI=GELU(FC([pool(H_g')‖pool(H_I)]))；无交互配置 v_GI=GELU(FC([v_g‖v_i]))",
+  "phase3": "v_T 独立保留；[α,β]=softmax(MLP([v_T‖v_GI]))；v_f=α·LN(v_T)+β·LN(v_GI)（α=Token 侧、β=结构视觉侧）",
+  "configs": {
+   "g1": "GI-Concat + 固定0.5（简单融合参照）",
+   "g2": "SVCA-G + 固定0.5",
+   "g3": "GI-Concat + 样本自适应（= QKV 表 GI-Concat 臂，隔离注意力归因）",
+   "g4": "SVCA-G + 样本自适应（= 主候选 GI-HAF）",
+   "svca_i": "SVCA-I（Q=Image/K=V=Graph）+ 自适应（方向对照）",
+   "bi": "Bi-SVCA 双向两独立模块 + 自适应",
+   "o3": "Token–Image 交互 + 自适应门控(v_ti, v_g)（融合顺序补充）",
+   "o4": "三模态联合交互（Token 与图像行并行关注图节点）"
+  },
+  "reuse": "O1=现有 Full、O5=A3 直接复用既有结果，不重复训练"
+ },
+ "rq": {
+  "RQ1": "不同融合顺序是否影响三模态模型的分类与排序表现（O1/O2/O3/O4/O5）",
+  "RQ2": "图结构与图像之间是否存在超出简单组合的互补信息（G2对G1、G4对G3）",
+  "RQ3": "样本自适应权重是否优于固定权重（G3对G1、G4对G2）",
+  "RQ4": "独立保留序列语义能否改变模型的错误分布及模态利用情况（G6/G7）"
+ },
+ "run_matrix": "8 配置 × {devign, reveal} × 3 种子 = 48 次训练（gi_queue.sh，等 baselines/all.done）",
+ "queue_tasks": {
+  "G0": "已有结果冻结与核验（freeze：四队列结果清单+sha256 清单）",
+  "G1-G4": "GI 框架四配置训练（24 次）",
+  "G5": "三种融合顺序比较（O1/O2/O3 结果汇总分析）",
+  "G6": "模态权重分布分析（α/β 分层统计）",
+  "G7": "错误重叠与互补性分析（正负类分列）",
+  "G8": "参数量与计算成本比较",
+  "G9": "统一结果汇总（论文结果表数据）"
+ },
+ "selection_rules": "两数据集一致改善→考虑主模型；仅单集→报告数据集依赖；AP升F1降→分开分析；接近→按成本；简单组合更优→保留简单组合；整体更低→保留原模型、新设计作融合顺序对照",
+ "drivers": {
+  "train": {
+   "file": "preprocessing/source/train_gihaf.py",
+   "sha256": "50272bc2eaf3338a108eeb93fa4b54ac43d3f7f6bf84dd207f7fecc4b3ca6a12"
+  }
+ },
+ "qkv_direction_table": {
+  "原始SSCA": {
+   "Q": "Token",
+   "K": "Graph",
+   "V": "Graph",
+   "第三阶段独立": "Image"
+  },
+  "SVCA-G": {
+   "Q": "Graph",
+   "K": "Image",
+   "V": "Image",
+   "第三阶段独立": "Token"
+  },
+  "SVCA-I": {
+   "Q": "Image",
+   "K": "Graph",
+   "V": "Graph",
+   "第三阶段独立": "Token"
+  },
+  "Bi-SVCA": {
+   "Q": "Graph、Image",
+   "K": "双向",
+   "V": "双向",
+   "第三阶段独立": "Token"
+  },
+  "GI-Concat": {
+   "Q": "无",
+   "K": "无",
+   "V": "无",
+   "第三阶段独立": "Token"
+  }
+ },
+ "motivation_draft": "用户提供的中文动机初稿已存档（程序图与结构诱导图像从不同表示空间描述程序依赖……），论文写作时采用"
+}

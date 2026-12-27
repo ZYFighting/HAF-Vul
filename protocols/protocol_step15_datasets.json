@@ -1,0 +1,19 @@
+{
+  "step": "追加 VulCNN-SARD 与 Chrome 数据集（用户指示 2026-12-23）",
+  "datasets": {
+    "chrome": {
+      "source": "VDMFF 官方仓库发布（tools/VDMFF_ref/data_ref/chrome.zip）",
+      "scale": "4,864 函数；标签 0: 2,758 / 1: 2,106（正类 43.3%）",
+      "split": "官方 80/20 无验证集 → 冻结：分层 80/10/10，RandomState(42)"
+    },
+    "vulcnn_sard": {
+      "source": "VulCNN 官方仓库（CGCL-codes/VulCNN，dataset/Dataset-sard.zip）",
+      "scale": "33,360 函数；No-Vul 21,057 / Vul 12,303（正类 36.9%，与论文 readme 一致）",
+      "note": "VulCNN 的 Chrome 部分官方未随仓库发布，本轮仅用其 SARD 集",
+      "split": "无官方划分 → 冻结：分层 80/10/10，RandomState(42)"
+    }
+  },
+  "pipeline": "全流水线复用（manifest → conflicts → build_graphs → step3 → step4 → step6 emb+images → image_v2）",
+  "training": "加入基线队列与主模型对比（队列数据集循环扩展）",
+  "comparison_purpose": "与 VulCNN（SARD 集）及 VDMFF（Chrome 集）公开数字形成同数据集参照；口径差异仍须脚注"
+}

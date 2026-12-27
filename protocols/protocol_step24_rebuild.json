@@ -1,0 +1,31 @@
+{
+ "step": 24,
+ "title": "特征重建与 Full-V1 重训（预处理口径 text+image.pdf / protocol_step23）",
+ "registered_at": "2026-12-24",
+ "status": "abandoned-2026-12-24",
+ "driver": "用户裁决：数据预处理、构图、特征提取完成后，先测试 Full-V1 按顺序在 Libav/Chrome/GitHub/Devign 重新训练并报告结果（基线重训另行安排）。 追加裁决（12-24 16:40）：Devign 构图耗时过长，先完成 Libav/Chrome/GitHub 三集构图+重扫+训练；Devign 顺延队尾、使用三集冻结词表（不再重扫）。",
+ "pipeline": {
+  "0_archive": "features/{sequence,graph,image} → features_v1_archive_20261224/；preprocessing/cpg → archives_20261224/cpg_v1；manifests/cleaned → archives_20261224/manifests_cleaned_v1；tools/sent2vec_model.{bin,vec} → archives（均移动归档、不删除）",
+  "0_swap": "manifests/preprocessed → manifests/cleaned（全流水线脚本无改读新清单；source_sha256 已先行修正为标准化代码哈希 fix_sha.py）",
+  "1_sent2vec": "step6_corpus（4 数据集预处理代码，已由 devign+reveal 改为 4 数据集）→ train_sent2vec.sh 重训 128 维模型（冻结超参不变）",
+  "2_graphs": "build_graphs.py 按 libav/chrome/github 顺序（Devign 顺延至阶段7） Joern 4.0.399 重解析预处理代码 → 新 cpg.json.gz + pdg.json；step3_extract.py 同序提取 GCB 隐藏态 → features/sequence",
+  "3_vocab": "step4_make_meta.py 对 Libav/Chrome/GitHub 三集全部新图联合重扫词表；词表此后冻结，Devign 特征用该冻结词表（未见类型落入 UNKNOWN），不再重扫",
+  "4_features": "step4_nodes（图节点）→ step6_emb（Sent2Vec 节点嵌入）→ step6_images（三通道图像）按同序（三集）",
+  "5_training": "train_multimodal.py --config full × 种子 42/43/44，数据集顺序 Libav → Chrome → GitHub（Devign 在阶段7顺延训练）",
+  "6_report": "report_fullv1.py 汇总均值±样本标准差；compare_final.py 不运行（避免 v1 基线数字与 v2 主模型混比，基线重训后另行生成）",
+  "7_devign": "Devign 顺延块：build_graphs → step3 → step4_nodes（三集冻结词表）→ step6_emb → step6_images → full×3 种子 → report_fullv1；不触发第二次词表重扫"
+ },
+ "controls": {
+  "splits": "沿用 v1 划分（split 字段未动，测试集样本集合不变）",
+  "protocol": "验证AP选点、早停20、冻结编码器、加权BCE、种子42/43/44 等训练协议不变",
+  "honest_reporting": "若重建后分数下降，如实报告（SCN 消融曾显示改名+掩码对冻结 GCB 有害；本口径无字符串掩码，改名保留字白名单与 text+image.pdf 对齐）"
+ },
+ "pending": [
+  "基线（Devign/ReVeal/Vul-LMGNNs）与第一梯队序列复现（CodeBERT/CodeT5+/VulCNN）在重建特征上重训",
+  "论文实验章节数字随重建结果更新（当前论文内数字为 v1 口径）"
+ ],
+ "deviations": [
+  "2026-12-24 修复记录：首轮预处理存在缺陷——预处理指令关键字（#ifdef/#ifndef/#endif/#define/#include 等）不在保留字表而被改写为 VAR_i，导致条件编译行损坏；已将其加入 RESERVED_WORDS 并整体重跑预处理，基于旧预处理代码的 libav 图与 Sent2Vec 语料作废重训；v1 实验结果移入 experiments/multimodal_v1_archive_20261224（避免训练跳过），v1 清单/图/特征均保留于 archives 与 features_v1_archive_20261224。",
+  "2026-12-24 用户裁决中止 v2 重建：三数据集结果 Chrome −0.049 / Libav −0.107 / GitHub +0.012 AP（无注释数据集仅剩改名变量，显著有害），决定继续采用原版模型与原始特征；v2 全部产物已归档（manifests_preprocessed_v2、features_v2_archive_20261224、cpg_v2、multimodal_v2_archive_20261224），v1 清单/三模态特征/CPG/meta/实验结果已原位恢复；new_baselines_queue（CodeBERT/CodeT5+/VulCNN）在 v1 特征上重启。"
+ ]
+}
